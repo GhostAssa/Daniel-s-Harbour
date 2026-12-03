@@ -1,0 +1,230 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Harbour Four-Week Sprint</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a personal work plan, calm and exact
+   IDEA a harbour master's schedule: each project is a vessel with a berth date
+   PICTURE the 30-day berth chart (Gantt) with a live "today" line in indigo
+   COLOUR stone ground, graphite ink, adire indigo signal, clay for stretch/research
+   TYPE Fraunces + JetBrains Mono for dates and figures
+   LAYOUT title and goals across the top, chart full width beneath; weeks stack as columns of checklists */
+:root{color-scheme:light dark;--bg:light-dark(#D9D3C7,#1d1c1a);--panel:light-dark(#E4DFD5,#262522);--line:light-dark(#BDB6A8,#3a3833);--ink:light-dark(#2B2A28,#ECE7DD);--soft:light-dark(#5C5953,#B7B1A6);--faint:light-dark(#8C877E,#7d786f);--sig:light-dark(#3B3FD8,#8C8FFF);--clay:light-dark(#B0674A,#D9906F);--track:light-dark(#CEC8BB,#2f2d29)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Fraunces,Georgia,serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;font-weight:700;text-wrap:balance}
+h2{font-size:28px;line-height:1.1;letter-spacing:-.015em;margin:0 0 6px;text-wrap:balance}
+h3{font-size:19px;margin:0 0 4px}
+p{margin:0 0 12px;max-width:68ch}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13px;font-variant-numeric:tabular-nums}
+.soft{color:var(--soft)}
+.top{display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.top{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+.goals{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));margin:0;padding:0;list-style:none}
+.goals li{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
+.goals b{display:block;font-size:17px;line-height:1.2;margin-bottom:4px}
+.goals span{font-size:14px;color:var(--soft)}
+.prog{display:flex;align-items:center;gap:12px;margin-top:18px}
+.bar{flex:1;height:8px;background:var(--track);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--sig);transition:width .4s}
+/* Gantt */
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px 16px 14px}
+.grow{display:grid;grid-template-columns:minmax(7.5em,11em) minmax(0,1fr);gap:10px;align-items:center;min-height:30px}
+.lab{font-size:14px;line-height:1.2}
+.lane{position:relative;height:18px}
+.seg{position:absolute;top:2px;height:14px;border-radius:3px;background:var(--ink)}
+.seg.light{background:var(--faint);opacity:.55}
+.seg.clay{background:var(--clay)}
+.seg.sig{background:var(--sig)}
+.axis{position:relative;height:22px;margin-left:calc(min(11em,max(7.5em,0px)) + 10px)}
+.axisrow{display:grid;grid-template-columns:minmax(7.5em,11em) minmax(0,1fr);gap:10px}
+.tick{position:absolute;top:0;font-size:12px;color:var(--soft);transform:translateX(-50%);white-space:nowrap}
+.lanes{position:relative}
+.wk{position:absolute;top:0;bottom:0;border-left:1px dashed var(--line)}
+.today{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--sig)}
+.today span{position:absolute;bottom:-22px;left:4px;font-size:12px;color:var(--sig);white-space:nowrap}
+.key{display:flex;flex-wrap:wrap;gap:16px;margin-top:28px;font-size:13px;color:var(--soft)}
+.key i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px;vertical-align:middle}
+/* weeks */
+.weeks{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:760px){.weeks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.week{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px}
+.week header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.week ul{list-style:none;margin:0;padding:0}
+.week li{border-top:1px solid var(--line)}
+.week label{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;padding:9px 0;cursor:pointer;align-items:start}
+.week input{width:18px;height:18px;margin:3px 0 0;accent-color:var(--sig)}
+.week .d{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;color:var(--soft);white-space:nowrap;padding-top:3px}
+.week input:checked+span{color:var(--faint);text-decoration:line-through}
+.tag{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:11px;padding:1px 6px;border-radius:3px;margin-right:6px;border:1px solid var(--line);color:var(--soft)}
+.tag.site{border-color:var(--sig);color:var(--sig)}
+.wbar{height:4px;background:var(--track);border-radius:2px;margin-top:12px;overflow:hidden}
+.wbar i{display:block;height:100%;width:0;background:var(--sig)}
+.rules{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.rules{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.rules ol,.rules ul{margin:0;padding-left:20px}
+.rules li{margin-bottom:6px}
+.res{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(16em,1fr))}
+.res div{border-top:2px solid var(--ink);padding-top:10px}
+.res a{color:var(--sig);text-underline-offset:3px}
+.res ul{margin:6px 0 0;padding-left:18px;font-size:15px}
+button{font:inherit;font-size:14px;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:6px 12px;cursor:pointer;min-height:36px}
+button:hover{border-color:var(--ink)}
+:focus-visible{outline:2px solid var(--sig);outline-offset:2px}
+footer{font-size:14px;color:var(--soft)}
+@media(max-width:600px){.grow,.axisrow{grid-template-columns:6.5em minmax(0,1fr)}.lab{font-size:13px}.alt{display:none}}
+@media print{.week{break-inside:avoid}button{display:none}}
+</style>
+
+<section class="band"><div class="wrap top">
+  <div>
+    <h1>Daniel's Harbour: four weeks to launch</h1>
+    <p class="soft">3 December 2026 to 1 January 2027. Five finished projects, one research log and the portfolio site, live on your own domain on New Year's Day. Each project's full instructions are in your Daniel's Harbour folder.</p>
+    <div class="prog"><div class="bar"><i id="allbar"></i></div><span class="mono" id="allpct">0%</span><button id="clear" type="button">Clear ticks</button></div>
+  </div>
+  <ul class="goals">
+    <li><b>The site is live</b><span>Daniel's Harbour on your domain, built by Claude Code from the spec, by 31 Dec</span></li>
+    <li><b>Five islands docked</b><span>Tablets, cassava CNN, Premier League, ECG, token tax: each with repo, demo and real numbers</span></li>
+    <li><b>One honest research log</b><span>EEG to words to sentences, measured against chance and noise</span></li>
+    <li><b>A live record</b><span>Premier League predictions committed before kick-off from mid-December</span></li>
+  </ul>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>The berth chart</h2>
+  <p class="soft">Every project, when it sails and when it docks. The indigo line is today.</p>
+  <div class="chart">
+    <div class="axisrow"><div></div><div class="lanes" id="axis" style="height:22px"></div></div>
+    <div class="lanes" id="rows"></div>
+    <div class="key"><span><i style="background:var(--ink)"></i>Build</span><span><i style="background:var(--faint);opacity:.55"></i>Preparation or ongoing</span><span><i style="background:var(--clay)"></i>Research or stretch</span><span><i style="background:var(--sig)"></i>Launch</span></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Week by week</h2>
+  <p class="soft">Ticks are saved in this browser. Site tasks are numbered to match TASKS.md, so you can hand each one straight to Claude Code.</p>
+  <div class="weeks" id="weeks"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap rules">
+  <div><h2>Done means</h2><ul>
+    <li>Code on GitHub with a clear README</li>
+    <li>A demo anyone can open (Space, live app or video)</li>
+    <li>results.json with real measured numbers</li>
+    <li>portfolio.mdx that passes the site's format check</li>
+    <li>Status set to live, or research-log for EEG</li></ul></div>
+  <div><h2>If a week slips</h2><p>Cut in this order, and move on:</p><ol>
+    <li>Retrieval assistant (stretch)</li>
+    <li>Morph transitions on the site (task 13)</li>
+    <li>EEG sentence construction (keep the word decoding)</li>
+    <li>ECG Gradio demo (keep a recorded video)</li></ol><p class="soft">Never cut: honest metrics, the disclaimers, or the reduced-motion version of the site.</p></div>
+  <div><h2>Daily rhythm</h2><ul>
+    <li>Morning: start the long job first (training run, download) so it works while you do something else</li>
+    <li>Give Claude Code one site task, review its preview link at night</li>
+    <li>Log every result the day you get it</li>
+    <li>Sunday: weekly review, move anything that slipped</li>
+    <li>Token tax counts toward the 90-day challenge's Problem 1</li></ul></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>What you need for each</h2>
+  <div class="res" id="res"></div>
+</div></section>
+
+<footer class="band" style="padding-top:0"><div class="wrap">Built for Daniel Rotimi · github.com/GhostAssa · ticks stay in this browser only.</div></footer>
+
+<script>
+{
+const START=new Date(2026,11,3), DAYS=30;
+const di=(m,d)=>Math.round((new Date(2026+(m===1?1:0),m===1?0:11,d)-START)/864e5);
+const D=d=>di(12,d), J1=di(1,1);
+const rows=[
+ ['Site build',[[D(3),D(6)],[D(7),D(10)],[D(11),D(16)],[D(17),D(24)],[D(25),D(31)]],'',[]],
+ ['Tablets',[[D(3),D(5)]],'',[]],
+ ['Cassava CNN',[[D(5),D(9)]],'',[]],
+ ['Premier League',[[D(10),D(16)]],'',[[D(13),J1,'light']]],
+ ['ECG screening',[[D(17),D(26)]],'',[[D(15),D(16),'light']]],
+ ['Token tax',[[D(20),D(28)]],'',[]],
+ ['EEG research log',[[D(22),D(31)]],'clay',[[D(16),D(21),'light']]],
+ ['Retrieval assistant',[[D(27),D(31)]],'clay',[]],
+ ['Launch',[[J1,J1]],'sig',[]]
+];
+const pct=x=>(x/DAYS*100).toFixed(3)+'%';
+const seg=(a,b,c)=>`<span class="seg ${c}" style="left:${pct(a)};width:calc(${pct(b-a+1)} - 2px)"></span>`;
+const wkLines=[D(10),D(17),D(25)].map(x=>`<span class="wk" style="left:${pct(x)}"></span>`).join('');
+const now=new Date(), ti=(now-START)/864e5;
+const todayLine=ti>=0&&ti<=DAYS?`<span class="today" style="left:${pct(ti)}"><span>Today</span></span>`:'';
+document.getElementById('rows').innerHTML=rows.map(([n,s,c,extra])=>`<div class="grow"><div class="lab">${n}</div><div class="lane">${extra.map(([a,b,cc])=>seg(a,b,cc)).join('')}${s.map(([a,b])=>seg(a,b,c)).join('')}</div></div>`).join('');
+const lanesHost=document.getElementById('rows');
+lanesHost.style.position='relative';
+const ov=document.createElement('div');ov.className='grow';ov.style.cssText='position:absolute;inset:0;pointer-events:none';ov.innerHTML=`<div></div><div class="lanes" style="height:100%">${wkLines}${todayLine}</div>`;lanesHost.appendChild(ov);
+const ticks=[[D(3),'3 Dec'],[D(10),'10 Dec',1],[D(17),'17 Dec'],[D(25),'25 Dec',1],[J1,'1 Jan']];
+document.getElementById('axis').innerHTML=ticks.map(([x,t,alt])=>`<span class="tick ${alt?'alt':''}" style="left:${pct(x+.5)}">${t}</span>`).join('');
+
+const weeks=[
+ ['Week 1','3–9 Dec','Set up the harbour, dock two islands',[
+  ['Create GitHub repos: daniels-harbour and one per project','3 Dec'],
+  ['Accounts: Vercel (import the repo), Kaggle phone check, join the cassava competition, PhysioNet, Hugging Face, request FLORES+ access','3 Dec'],
+  ['Choose and buy the domain, add it in Vercel','4 Dec'],
+  ['Site tasks 1–3: scaffold, content pipeline, static fallbacks','3–6 Dec','site'],
+  ['Tablets: audit, fix what is broken, write the encryption and AI sections','3–4 Dec'],
+  ['Tablets: capture the walkthrough video, Lighthouse scores, portfolio.mdx','5 Dec'],
+  ['Cassava: split the data, fine-tune MobileNetV3 in float32','5–7 Dec'],
+  ['Cassava: static int8 + ONNX quantisation, measure size, speed and accuracy','8 Dec'],
+  ['Cassava: Gradio Space, README, portfolio.mdx','9 Dec'],
+  ['Site tasks 4–6 underway: particles, neural net, name assembly','6–10 Dec','site'],
+  ['Sunday review: what slipped, move it','6 Dec']]],
+ ['Week 2','10–16 Dec','Prediction and the project field',[
+  ['Premier League: download seasons, team name map, Elo and form features, leakage test','10–11 Dec'],
+  ['Premier League: baselines, logistic regression, XGBoost with season-based validation','12–13 Dec'],
+  ['Premier League: first live predictions committed before the next matchweek kicks off','by 13 Dec'],
+  ['Premier League: compare against bookmakers, calibration plot, portfolio.mdx','14–16 Dec'],
+  ['Site tasks 7–10: camera path, k-means, cluster field, decision-tree navigation','10–16 Dec','site'],
+  ['ECG: download PTB-XL at 100 Hz, map labels to superclasses, use the official folds','15–16 Dec'],
+  ['EEG: start the dataset download in the background','16 Dec'],
+  ['Sunday review','13 Dec']]],
+ ['Week 3','17–24 Dec','Healthcare and language',[
+  ['ECG: filtering, normalisation, baseline 1D CNN','17–18 Dec'],
+  ['ECG: 1D ResNet, per-class thresholds on validation','19–21 Dec'],
+  ['ECG: multi-scan analysis per patient, saliency figure, results.json','22–23 Dec'],
+  ['ECG: demo with the screening disclaimer, portfolio.mdx','24–26 Dec'],
+  ['EEG: MNE preprocessing pipeline (filter, ICA, epochs)','19–21 Dec'],
+  ['Token tax: measure every tokenizer on FLORES+ for English, Yoruba, Igbo, Hausa, Pidgin','20–22 Dec'],
+  ['Premier League: log the week\'s predictions, run score.py after matches','weekly'],
+  ['Site tasks 11–12: project page template and project visuals','17–24 Dec','site'],
+  ['Sunday review','20 Dec']]],
+ ['Week 4','25 Dec–1 Jan','Dock everything, launch',[
+  ['Token tax: train SentencePiece at 8k, 16k, 32k, compare, CLI, portfolio.mdx','25–28 Dec'],
+  ['EEG: EEGNet and CSP baselines, permutation test, noise baseline','25–27 Dec'],
+  ['EEG: fine-tune a pretrained EEG model, sentence beam search, log.md, research-log page','28–31 Dec'],
+  ['Retrieval assistant, only if you are ahead','27–31 Dec'],
+  ['Site tasks 13–15: morphs, performance pass, accessibility and SEO','24–29 Dec','site'],
+  ['Site tasks 16–17: add every portfolio.mdx, anti-slop review','30–31 Dec','site'],
+  ['Site task 18: production deploy on your domain','31 Dec','site'],
+  ['Share it: LinkedIn, X, and send the link to Boluwatife and the team','1 Jan']]]
+];
+const KEY='harbour-sprint-v1';let st={};
+try{st=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+document.getElementById('weeks').innerHTML=weeks.map(([w,dates,title,items],wi)=>`<article class="week"><header><h3>${w}: ${title}</h3><span class="mono">${dates}</span></header><ul>${items.map(([t,d,tag],i)=>{const id=`w${wi}i${i}`;return `<li><label for="${id}"><input type="checkbox" id="${id}" ${st[id]?'checked':''}><span>${tag?'<span class="tag site">Site</span>':''}${t}</span><span class="d">${d}</span></label></li>`}).join('')}</ul><div class="wbar"><i id="wb${wi}"></i></div></article>`).join('');
+function update(){const all=[...document.querySelectorAll('.week input')];const on=all.filter(x=>x.checked).length;const p=Math.round(on/all.length*100);document.getElementById('allbar').style.width=p+'%';document.getElementById('allpct').textContent=p+'%';weeks.forEach((_,wi)=>{const b=[...document.querySelectorAll(`input[id^="w${wi}i"]`)];document.getElementById('wb'+wi).style.width=(b.filter(x=>x.checked).length/b.length*100)+'%'})}
+document.getElementById('weeks').addEventListener('change',e=>{if(e.target.type!=='checkbox')return;st[e.target.id]=e.target.checked;try{localStorage.setItem(KEY,JSON.stringify(st))}catch(err){}update()});
+const clr=document.getElementById('clear');let armed=false;
+clr.addEventListener('click',()=>{if(!armed){armed=true;clr.textContent='Tap again to clear';setTimeout(()=>{armed=false;clr.textContent='Clear ticks'},3000);return}st={};try{localStorage.removeItem(KEY)}catch(e){}document.querySelectorAll('.week input').forEach(x=>x.checked=false);armed=false;clr.textContent='Clear ticks';update()});
+update();
+
+const res=[
+ ['Site',[['Next.js docs','https://nextjs.org/docs'],['React Three Fiber','https://r3f.docs.pmnd.rs'],['GSAP ScrollTrigger','https://gsap.com/docs/v3/Plugins/ScrollTrigger/'],['Vercel docs','https://vercel.com/docs']]],
+ ['Cassava CNN',[['Cassava dataset (Kaggle)','https://www.kaggle.com/competitions/cassava-leaf-disease-classification'],['PyTorch quantisation','https://pytorch.org/docs/stable/quantization.html'],['ONNX Runtime quantisation','https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html'],['Hugging Face Spaces','https://huggingface.co/docs/hub/spaces']]],
+ ['ECG screening',[['PTB-XL (PhysioNet)','https://physionet.org/content/ptb-xl/'],['wfdb Python','https://wfdb.readthedocs.io'],['Gradio','https://www.gradio.app/docs']]],
+ ['Premier League',[['football-data.co.uk','https://www.football-data.co.uk/englandm.php'],['XGBoost docs','https://xgboost.readthedocs.io'],['scikit-learn calibration','https://scikit-learn.org/stable/modules/calibration.html']]],
+ ['EEG research log',[['Inner speech dataset (OpenNeuro)','https://openneuro.org/datasets/ds003626'],['MNE-Python','https://mne.tools'],['Braindecode (EEGNet)','https://braindecode.org']]],
+ ['Token tax',[['FLORES+','https://huggingface.co/datasets/openlanguagedata/flores_plus'],['tiktoken','https://github.com/openai/tiktoken'],['SentencePiece','https://github.com/google/sentencepiece']]]
+];
+document.getElementById('res').innerHTML=res.map(([h,ls])=>`<div><h3>${h}</h3><ul>${ls.map(([t,u])=>`<li><a href="${u}">${t}</a></li>`).join('')}</ul></div>`).join('');
+}
+</script>
+</html>
