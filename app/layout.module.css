@@ -1,0 +1,29 @@
+.skip {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--gutter);
+  z-index: 10;
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--stone-100);
+  transform: translateY(-200%);
+}
+
+.skip:focus-visible {
+  transform: none;
+}
+
+.main {
+  width: 100%;
+  max-width: var(--page-max);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.footer {
+  max-width: var(--page-max);
+  margin: var(--space-7) auto 0;
+  padding: var(--space-4) var(--gutter) var(--space-5);
+  border-top: var(--rule) solid var(--stone-400);
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+}

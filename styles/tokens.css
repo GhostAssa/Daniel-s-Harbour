@@ -1,0 +1,66 @@
+/* Every colour, size and duration in the site lives here. See DESIGN.md. */
+
+:root {
+  /* ground: warm mid-neutral, neither dark nor light */
+  --stone-100: #E4DFD5;
+  --stone-200: #D9D3C7;   /* main background */
+  --stone-300: #C9C2B4;
+  --stone-400: #BDB6A8;   /* recessed surfaces, deep layers */
+
+  /* ink */
+  --ink:       #2B2A28;   /* text, line work */
+  --ink-soft:  #5C5953;   /* secondary text */
+  --ink-faint: #8C877E;   /* tertiary, distant nodes */
+
+  /* tertiary accent: adire indigo leaning violet. Max ~5% of any screen. */
+  --signal:      #3B3FD8;
+  --signal-glow: rgba(59, 63, 216, 0.35);
+
+  /* status whisper, only for research-log */
+  --clay: #B0674A;
+
+  --grain-opacity: 0.06;
+
+  --dur-slow: 1200ms;
+  --dur-mid: 600ms;
+  --dur-fast: 220ms;
+  --ease-weighted: cubic-bezier(0.22, 0.8, 0.2, 1);
+
+  /* type: families are set by next/font in app/layout.tsx */
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-data: var(--font-jetbrains-mono), ui-monospace, monospace;
+
+  /* type scale (rem): 0.875 / 1 / 1.25 / 1.75 / 2.75 / 4.5 */
+  --text-xs: 0.875rem;
+  --text-sm: 1rem;
+  --text-md: 1.25rem;
+  --text-lg: 1.75rem;
+  --text-xl: 2.75rem;
+  --text-2xl: 4.5rem;
+  --text-body: 1.0625rem;
+  --leading-body: 1.6;
+  --leading-tight: 1.1;
+  --measure: 68ch;
+
+  /* space */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 1rem;
+  --space-4: 1.5rem;
+  --space-5: 2.5rem;
+  --space-6: 4rem;
+  --space-7: 7rem;
+  --gutter: 1rem;
+  --page-max: 72rem;
+
+  /* lines */
+  --rule: 1px;
+  --focus-ring: 2px;
+  --focus-offset: 3px;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --gutter: 2.5rem;
+  }
+}
