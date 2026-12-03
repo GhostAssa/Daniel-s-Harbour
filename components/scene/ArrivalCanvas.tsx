@@ -2,11 +2,12 @@
 
 import { Canvas, type RootState } from "@react-three/fiber";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createArrivalState, type ArrivalState } from "./arrival";
+import { createArrivalState, NAME_SHARE, type ArrivalState } from "./arrival";
 import { ArrivalDirector } from "./ArrivalDirector";
 import { isLowPower } from "./environment";
 import { NeuralNet } from "./NeuralNet";
 import { ParticleField } from "./ParticleField";
+import { sampleHeading } from "./sampleText";
 import { SceneErrorBoundary } from "./SceneErrorBoundary";
 import styles from "./ArrivalCanvas.module.css";
 
@@ -21,6 +22,7 @@ export default function ArrivalCanvas({ paused, onReady, onFail }: ArrivalCanvas
   const container = useRef<HTMLDivElement>(null);
   const arrival = useRef<ArrivalState | null>(null);
   const [lowPower] = useState(isLowPower);
+  const particleCount = lowPower ? 3000 : 6000;
   const [visible, setVisible] = useState(true);
   const [basic, setBasic] = useState(false);
 
@@ -31,13 +33,37 @@ export default function ArrivalCanvas({ paused, onReady, onFail }: ArrivalCanvas
     arrival.current ??= createArrivalState();
     const scene = arrival.current;
     const box = element.parentElement?.querySelector<HTMLElement>("[data-network-box]") ?? null;
+    const heading = element.closest("section")?.querySelector<HTMLElement>("h1") ?? null;
+    const root = document.documentElement;
+    let fontsReady = false;
+    let cancelled = false;
+
+    // When the particle name is complete, the crisp heading, then the lines beneath it, fade in over it.
+    scene.onNamed = () => {
+      root.dataset.arrival = "named";
+    };
+
+    const sample = () => {
+      if (!heading || !fontsReady) return;
+      scene.text = sampleHeading(heading, element.getBoundingClientRect(), Math.round(particleCount * NAME_SHARE));
+      scene.textVersion++;
+    };
 
     const measure = () => {
       const frame = element.getBoundingClientRect();
-      if (!box) return;
-      const rect = box.getBoundingClientRect();
-      scene.networkBox = { x: rect.left - frame.left, y: rect.top - frame.top, width: rect.width, height: rect.height };
+      if (box) {
+        const rect = box.getBoundingClientRect();
+        scene.networkBox = { x: rect.left - frame.left, y: rect.top - frame.top, width: rect.width, height: rect.height };
+      }
+      sample();
     };
+
+    // Sample glyphs only once Fraunces has loaded, or the particles would spell the fallback serif.
+    document.fonts.ready.then(() => {
+      if (cancelled) return;
+      fontsReady = true;
+      sample();
+    });
     const onPointerMove = (event: PointerEvent) => {
       const frame = element.getBoundingClientRect();
       scene.pointer = { x: event.clientX - frame.left, y: event.clientY - frame.top };
@@ -59,12 +85,15 @@ export default function ArrivalCanvas({ paused, onReady, onFail }: ArrivalCanvas
     intersection.observe(element);
 
     return () => {
+      cancelled = true;
+      scene.onNamed = null;
+      delete root.dataset.arrival;
       resize.disconnect();
       intersection.disconnect();
       window.removeEventListener("pointermove", onPointerMove);
       document.documentElement.removeEventListener("pointerleave", onPointerLeave);
     };
-  }, []);
+  }, [particleCount]);
 
   const handleCreated = useCallback(
     ({ gl }: RootState) => {
@@ -109,7 +138,7 @@ export default function ArrivalCanvas({ paused, onReady, onFail }: ArrivalCanvas
         >
           <ArrivalDirector arrival={arrival} />
           <NeuralNet arrival={arrival} basic={basic} />
-          <ParticleField arrival={arrival} count={lowPower ? 3000 : 6000} basic={basic} />
+          <ParticleField arrival={arrival} count={particleCount} basic={basic} />
         </Canvas>
       </SceneErrorBoundary>
     </div>

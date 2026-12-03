@@ -13,7 +13,7 @@ import {
 } from "three";
 import type { Network } from "@/lib/network";
 import { createRandom, type Random } from "@/lib/noise";
-import { arrivalNetwork, type ArrivalState } from "./arrival";
+import { arrivalNetwork, NAME_SHARE, type ArrivalState } from "./arrival";
 import { tokenColor } from "./environment";
 import { curlNoise, networkUniforms } from "./glsl";
 
@@ -30,21 +30,29 @@ ${curlNoise}
 ${networkUniforms}
 
 uniform float uSettle;
+uniform float uName;        // 0..1 name assembly
+uniform float uNameFade;    // 0..1 particle name giving way to the DOM heading
+uniform vec3 uPixelToWorld; // x: world per CSS px, y and z: half canvas size in CSS px
 uniform float uPixelRatio;
 uniform vec2 uHalf;     // half the visible width and height at z = 0, in world units
 
 attribute vec3 aHome;   // drift start, x and y normalised to [-1, 1]
 attribute vec3 aTarget; // place on the network, in layout space
 attribute vec3 aGrain;  // x: point size in CSS px, y: ink density, z: settle delay (0..0.4)
+attribute vec3 aText;   // x, y: place in the name in CSS px, z: 1 if this particle writes the name
 
 varying float vInk;
 varying float vCursor;
 
 void main() {
-  vec3 target = toWorld(aTarget);
+  float writes = aText.z;
+  vec3 letter = vec3((aText.x - uPixelToWorld.y) * uPixelToWorld.x, -(aText.y - uPixelToWorld.z) * uPixelToWorld.x, 0.0);
+  vec3 target = mix(toWorld(aTarget), letter, writes);
 
   // Settle: each particle leaves the drift at its own moment and eases in without overshoot.
-  float k = clamp((uSettle - aGrain.z) / 0.6, 0.0, 1.0);
+  // Name particles keep drifting until the network is drawn, then write the name left to right.
+  float progress = mix(uSettle, uName, writes);
+  float k = clamp((progress - aGrain.z) / 0.6, 0.0, 1.0);
   k = 1.0 - pow(1.0 - k, 3.0);
 
   vec3 p = target;
@@ -57,7 +65,7 @@ void main() {
   }
 
   // Settled graphite still breathes a little.
-  p += vec3(sin(uTime * 0.6 + aGrain.z * 40.0), cos(uTime * 0.5 + aGrain.z * 31.0), 0.0) * 0.004 * k;
+  p += vec3(sin(uTime * 0.6 + aGrain.z * 40.0), cos(uTime * 0.5 + aGrain.z * 31.0), 0.0) * 0.004 * k * (1.0 - writes);
 
   // Cursor influence: dust moves aside and takes a trace of --signal.
   vec2 d = p.xy - uPointer.xy;
@@ -68,7 +76,7 @@ void main() {
   vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mvPosition;
   gl_PointSize = aGrain.x * uPixelRatio * (6.0 / -mvPosition.z);
-  vInk = aGrain.y;
+  vInk = aGrain.y * (1.0 - uNameFade * writes) * mix(1.0, 1.15, writes);
 }
 `;
 
@@ -149,12 +157,37 @@ function buildGeometry(count: number, seed: number, network: Network) {
   geometry.setAttribute("aHome", new BufferAttribute(home, 3));
   geometry.setAttribute("aTarget", new BufferAttribute(target, 3));
   geometry.setAttribute("aGrain", new BufferAttribute(grain, 3));
+  // Filled in once the heading has been sampled; until then every particle belongs to the network.
+  geometry.setAttribute("aText", new BufferAttribute(new Float32Array(count * 3), 3));
   return geometry;
+}
+
+/** The last NAME_SHARE of the particles write the name; their delays follow the line left to right. */
+function writeNameTargets(geometry: BufferGeometry, text: ArrivalState["text"]) {
+  const textAttribute = geometry.getAttribute("aText") as BufferAttribute;
+  const grainAttribute = geometry.getAttribute("aGrain") as BufferAttribute;
+  const count = textAttribute.count;
+  const writers = text ? Math.min(text.progress.length, Math.round(count * NAME_SHARE)) : 0;
+  const first = count - writers;
+  const random = createRandom(73);
+
+  for (let i = 0; i < count; i++) {
+    if (text && i >= first) {
+      const j = i - first;
+      textAttribute.setXYZ(i, text.points[j * 2], text.points[j * 2 + 1], 1);
+      grainAttribute.setZ(i, text.progress[j] * 0.3 + random() * 0.1);
+    } else {
+      textAttribute.setZ(i, 0);
+    }
+  }
+  textAttribute.needsUpdate = true;
+  grainAttribute.needsUpdate = true;
 }
 
 // ~6,000 graphite particles: they drift in a curl-noise field, then settle into the network.
 export function ParticleField({ arrival, count, basic, seed = 11 }: ParticleFieldProps) {
   const points = useRef<Points>(null);
+  const textVersion = useRef(0);
   const viewport = useThree((state) => state.viewport);
 
   const geometry = useMemo(() => buildGeometry(count, seed, arrivalNetwork), [count, seed]);
@@ -170,6 +203,9 @@ export function ParticleField({ arrival, count, basic, seed = 11 }: ParticleFiel
           uTime: { value: 0 },
           uDraw: { value: 0 },
           uSettle: { value: 0 },
+          uName: { value: 0 },
+          uNameFade: { value: 0 },
+          uPixelToWorld: { value: new Vector3(1, 1, 1) },
           uNetworkCenter: { value: new Vector3() },
           uNetworkScale: { value: 1 },
           uPointer: { value: new Vector3(0, 0, 100) },
@@ -210,8 +246,16 @@ export function ParticleField({ arrival, count, basic, seed = 11 }: ParticleFiel
     const scene = arrival.current;
     if (!object || !scene) return;
 
+    if (scene.textVersion !== textVersion.current) {
+      textVersion.current = scene.textVersion;
+      writeNameTargets(object.geometry, scene.text);
+    }
+
     if (object.material instanceof ShaderMaterial) {
       const uniforms = object.material.uniforms;
+      uniforms.uName.value = scene.name;
+      uniforms.uNameFade.value = scene.nameFade;
+      uniforms.uPixelToWorld.value.copy(scene.pixelToWorld);
       uniforms.uTime.value = scene.time;
       uniforms.uSettle.value = scene.settle;
       uniforms.uNetworkCenter.value.copy(scene.networkCenter);
