@@ -1,20 +1,24 @@
 "use client";
 
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
 import {
   BufferAttribute,
   BufferGeometry,
   PointsMaterial,
   ShaderMaterial,
   Vector2,
+  Vector3,
   type Points,
 } from "three";
-import { createRandom } from "@/lib/noise";
+import type { Network } from "@/lib/network";
+import { createRandom, type Random } from "@/lib/noise";
+import { arrivalNetwork, type ArrivalState } from "./arrival";
 import { tokenColor } from "./environment";
-import { curlNoise } from "./glsl";
+import { curlNoise, networkUniforms } from "./glsl";
 
 type ParticleFieldProps = {
+  arrival: RefObject<ArrivalState | null>;
   count: number;
   /** Set when a shader failed to compile: draw plain ink points instead. */
   basic: boolean;
@@ -23,22 +27,43 @@ type ParticleFieldProps = {
 
 const vertexShader = /* glsl */ `
 ${curlNoise}
+${networkUniforms}
 
-attribute vec3 aHome;   // start position, x and y normalised to [-1, 1]
-attribute vec2 aGrain;  // x: point size in CSS px, y: ink density
-
-uniform float uTime;
+uniform float uSettle;
 uniform float uPixelRatio;
 uniform vec2 uHalf;     // half the visible width and height at z = 0, in world units
 
+attribute vec3 aHome;   // drift start, x and y normalised to [-1, 1]
+attribute vec3 aTarget; // place on the network, in layout space
+attribute vec3 aGrain;  // x: point size in CSS px, y: ink density, z: settle delay (0..0.4)
+
 varying float vInk;
+varying float vCursor;
 
 void main() {
-  vec3 home = vec3(aHome.xy * uHalf, aHome.z);
+  vec3 target = toWorld(aTarget);
 
-  // Two octaves of curl noise: a slow current, then a finer eddy sampled where the current left it.
-  vec3 p = home + curlNoise(home * 0.32 + vec3(0.0, 0.0, uTime * 0.045)) * 0.42;
-  p += curlNoise(p * 0.85 + vec3(uTime * 0.03, 0.0, 0.0)) * 0.1;
+  // Settle: each particle leaves the drift at its own moment and eases in without overshoot.
+  float k = clamp((uSettle - aGrain.z) / 0.6, 0.0, 1.0);
+  k = 1.0 - pow(1.0 - k, 3.0);
+
+  vec3 p = target;
+  if (k < 1.0) {
+    vec3 home = vec3(aHome.xy * uHalf, aHome.z);
+    // Two octaves of curl noise: a slow current, then a finer eddy sampled where the current left it.
+    vec3 drift = home + curlNoise(home * 0.32 + vec3(0.0, 0.0, uTime * 0.045)) * 0.42;
+    drift += curlNoise(drift * 0.85 + vec3(uTime * 0.03, 0.0, 0.0)) * 0.1;
+    p = mix(drift, target, k);
+  }
+
+  // Settled graphite still breathes a little.
+  p += vec3(sin(uTime * 0.6 + aGrain.z * 40.0), cos(uTime * 0.5 + aGrain.z * 31.0), 0.0) * 0.004 * k;
+
+  // Cursor influence: dust moves aside and takes a trace of --signal.
+  vec2 d = p.xy - uPointer.xy;
+  float r2 = dot(d, d);
+  vCursor = exp(-r2 / 0.09) * uPointerActive;
+  p.xy += d * inversesqrt(r2 + 1e-4) * vCursor * 0.07;
 
   vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mvPosition;
@@ -49,47 +74,90 @@ void main() {
 
 const fragmentShader = /* glsl */ `
 uniform vec3 uInk;
+uniform vec3 uSignal;
 varying float vInk;
+varying float vCursor;
 
 void main() {
   // A soft graphite dot rather than a hard disc.
   float d = length(gl_PointCoord - 0.5);
   float alpha = smoothstep(0.5, 0.15, d) * vInk;
   if (alpha < 0.01) discard;
-  gl_FragColor = vec4(uInk, alpha);
+  gl_FragColor = vec4(mix(uInk, uSignal, vCursor * 0.7), alpha);
   #include <colorspace_fragment>
 }
 `;
 
-function buildGeometry(count: number, seed: number) {
+/** A point on an edge, chosen in proportion to edge length so long edges get as much graphite as short ones. */
+function edgeSampler(network: Network) {
+  const lengths = network.edges.map((edge) => {
+    let total = 0;
+    for (let i = 1; i < edge.points.length; i++) {
+      const a = edge.points[i - 1];
+      const b = edge.points[i];
+      total += Math.hypot(b.x - a.x, b.y - a.y);
+    }
+    return total;
+  });
+  const sum = lengths.reduce((a, b) => a + b, 0);
+
+  return (random: Random): [number, number, number] => {
+    let pick = random() * sum;
+    let index = 0;
+    while (pick > lengths[index] && index < lengths.length - 1) pick -= lengths[index++];
+    const points = network.edges[index].points;
+    const along = random() * (points.length - 1);
+    const i = Math.floor(along);
+    const f = along - i;
+    const a = points[i];
+    const b = points[Math.min(i + 1, points.length - 1)];
+    const jitter = (random() - 0.5) * 0.012;
+    return [a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f + jitter, a.z + (b.z - a.z) * f];
+  };
+}
+
+function buildGeometry(count: number, seed: number, network: Network) {
   const random = createRandom(seed);
+  const sampleEdge = edgeSampler(network);
   const home = new Float32Array(count * 3);
-  const grain = new Float32Array(count * 2);
+  const target = new Float32Array(count * 3);
+  const grain = new Float32Array(count * 3);
 
   for (let i = 0; i < count; i++) {
-    home[i * 3] = random() * 2 - 1;
-    home[i * 3 + 1] = random() * 2 - 1;
-    home[i * 3 + 2] = -1.6 + random() * 2.4;
-    // Mostly fine graphite with the odd heavier fleck.
-    grain[i * 2] = 1.1 + random() ** 3 * 2.2;
-    grain[i * 2 + 1] = 0.34 + random() * 0.5;
+    home.set([random() * 2 - 1, random() * 2 - 1, -1.6 + random() * 2.4], i * 3);
+
+    let point: [number, number, number];
+    if (random() < 0.2) {
+      // Gather around a node, denser near its centre.
+      const node = network.nodes[Math.floor(random() * network.nodes.length)];
+      const angle = random() * Math.PI * 2;
+      const radius = random() ** 2 * 0.03 * node.size;
+      point = [node.x + Math.cos(angle) * radius, node.y + Math.sin(angle) * radius, node.z];
+    } else {
+      point = sampleEdge(random);
+    }
+    target.set(point, i * 3);
+
+    // Mostly fine graphite with the odd heavier fleck. Input-side particles land first.
+    const delay = ((point[0] + 1) / 2) * 0.25 + random() * 0.15;
+    grain.set([1.1 + random() ** 3 * 2.2, 0.34 + random() * 0.5, delay], i * 3);
   }
 
   const geometry = new BufferGeometry();
   // `position` is only read by the basic fallback material (scaled by the object); the shader uses aHome.
   geometry.setAttribute("position", new BufferAttribute(home, 3));
   geometry.setAttribute("aHome", new BufferAttribute(home, 3));
-  geometry.setAttribute("aGrain", new BufferAttribute(grain, 2));
+  geometry.setAttribute("aTarget", new BufferAttribute(target, 3));
+  geometry.setAttribute("aGrain", new BufferAttribute(grain, 3));
   return geometry;
 }
 
-// ~6,000 graphite particles drifting in a curl-noise field. All motion happens in the vertex shader.
-export function ParticleField({ count, basic, seed = 11 }: ParticleFieldProps) {
+// ~6,000 graphite particles: they drift in a curl-noise field, then settle into the network.
+export function ParticleField({ arrival, count, basic, seed = 11 }: ParticleFieldProps) {
   const points = useRef<Points>(null);
   const viewport = useThree((state) => state.viewport);
-  const pixelRatio = useThree((state) => state.gl.getPixelRatio());
 
-  const geometry = useMemo(() => buildGeometry(count, seed), [count, seed]);
+  const geometry = useMemo(() => buildGeometry(count, seed, arrivalNetwork), [count, seed]);
 
   const shader = useMemo(
     () =>
@@ -100,9 +168,16 @@ export function ParticleField({ count, basic, seed = 11 }: ParticleFieldProps) {
         depthWrite: false,
         uniforms: {
           uTime: { value: 0 },
+          uDraw: { value: 0 },
+          uSettle: { value: 0 },
+          uNetworkCenter: { value: new Vector3() },
+          uNetworkScale: { value: 1 },
+          uPointer: { value: new Vector3(0, 0, 100) },
+          uPointerActive: { value: 0 },
           uPixelRatio: { value: 1 },
           uHalf: { value: new Vector2(1, 1) },
           uInk: { value: tokenColor("--ink") },
+          uSignal: { value: tokenColor("--signal") },
         },
       }),
     [],
@@ -130,15 +205,21 @@ export function ParticleField({ count, basic, seed = 11 }: ParticleFieldProps) {
     [shader, fallback],
   );
 
-  useFrame((_, delta) => {
+  useFrame((state) => {
     const object = points.current;
-    if (!object) return;
-    const material = object.material;
-    if (material instanceof ShaderMaterial) {
-      // Clamp so a paused or backgrounded tab resumes where it left off instead of jumping.
-      material.uniforms.uTime.value += Math.min(delta, 0.1);
-      material.uniforms.uPixelRatio.value = pixelRatio;
-      material.uniforms.uHalf.value.set(viewport.width / 2, viewport.height / 2);
+    const scene = arrival.current;
+    if (!object || !scene) return;
+
+    if (object.material instanceof ShaderMaterial) {
+      const uniforms = object.material.uniforms;
+      uniforms.uTime.value = scene.time;
+      uniforms.uSettle.value = scene.settle;
+      uniforms.uNetworkCenter.value.copy(scene.networkCenter);
+      uniforms.uNetworkScale.value = scene.networkScale;
+      uniforms.uPointer.value.copy(scene.pointerWorld);
+      uniforms.uPointerActive.value = scene.pointerActive;
+      uniforms.uPixelRatio.value = state.gl.getPixelRatio();
+      uniforms.uHalf.value.set(viewport.width / 2, viewport.height / 2);
       object.scale.set(1, 1, 1);
     } else {
       object.scale.set(viewport.width / 2, viewport.height / 2, 1);
@@ -151,6 +232,7 @@ export function ParticleField({ count, basic, seed = 11 }: ParticleFieldProps) {
       geometry={geometry}
       material={basic ? fallback : shader}
       frustumCulled={false}
+      renderOrder={1}
     />
   );
 }
