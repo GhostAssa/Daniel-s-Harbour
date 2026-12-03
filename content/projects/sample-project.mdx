@@ -1,0 +1,34 @@
+---
+title: "Sample project"
+slug: "sample-project"
+summary: "A sample entry that exercises the content pipeline. It is replaced by real projects when they are finished."
+cluster: "engineering"
+status: "live"
+date: "2026-12-03"
+headline_metric:
+  label: "Status"
+  value: "Sample, not a real result"
+metrics:
+  - { label: "Fields validated", value: "Every frontmatter field in CONTENT.md" }
+stack: ["Next.js", "MDX", "zod"]
+links:
+  code: "https://github.com/GhostAssa/Daniel-s-Harbour"
+  demo: ""
+  paper: ""
+---
+
+## The problem
+
+The site needs at least one visible project to prove that a file in `content/projects/` turns into a page, a list entry and, later, a point in the cluster field.
+
+## The approach
+
+`lib/content.ts` reads every `.mdx` file, validates its frontmatter against the schema in `CONTENT.md`, drops anything marked `hidden`, and sorts the rest by cluster and order.
+
+## Results
+
+This page rendered, so the pipeline works. There is nothing else to report.
+
+## What I’d do next
+
+Delete this file once the first real project docks.

@@ -20,9 +20,10 @@
 }
 
 .footer {
-  max-width: var(--page-max);
+  width: calc(100% - 2 * var(--gutter));
+  max-width: calc(var(--page-max) - 2 * var(--gutter));
   margin: var(--space-7) auto 0;
-  padding: var(--space-4) var(--gutter) var(--space-5);
+  padding-block: var(--space-4) var(--space-5);
   border-top: var(--rule) solid var(--stone-400);
   color: var(--ink-soft);
   font-size: var(--text-xs);

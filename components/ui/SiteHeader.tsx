@@ -4,7 +4,7 @@ import styles from "./SiteHeader.module.css";
 // Plain DOM navigation. DecisionTreeNav (task 10) replaces the visual, this stays as its accessible equivalent.
 const links = [
   { href: "/about", label: "About" },
-  { href: "/#projects", label: "Projects" },
+  { href: "/projects", label: "Projects" },
   { href: "/research", label: "Research" },
   { href: "/#contact", label: "Contact" },
 ];
