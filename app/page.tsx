@@ -1,9 +1,13 @@
 import Link from "next/link";
+import { ProjectList } from "@/components/ui/ProjectList";
+import { getProjectsByStatus } from "@/lib/content";
 import styles from "./page.module.css";
 
 // DOM equivalent of the arrival and descent scenes. The 3D layers (Input, Hidden, Deeper, Output)
 // map onto these sections in order, so this stays the source of truth for screen readers and SEO.
 export default function Home() {
+  const projects = getProjectsByStatus("live");
+
   return (
     <>
       <section className={styles.hero} aria-labelledby="name">
@@ -30,10 +34,14 @@ export default function Home() {
 
       <section id="projects" className={styles.layer} aria-labelledby="projects-title">
         <h2 id="projects-title">Projects</h2>
-        <p className={styles.quiet}>
-          No project has docked yet. Finished work appears here, grouped by
-          what it does.
-        </p>
+        {projects.length > 0 ? (
+          <ProjectList projects={projects} />
+        ) : (
+          <p className={styles.quiet}>
+            No project has docked yet. Finished work appears here, grouped by
+            what it does.
+          </p>
+        )}
       </section>
 
       <section id="research" className={styles.layer} aria-labelledby="research-title">

@@ -1,0 +1,45 @@
+.list {
+  display: grid;
+  gap: var(--space-5);
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: grid;
+  gap: var(--space-2);
+  max-width: none;
+}
+
+.title {
+  font-size: var(--text-md);
+}
+
+.title a {
+  text-decoration-color: var(--stone-400);
+}
+
+.title a:hover {
+  text-decoration-color: currentColor;
+}
+
+.summary {
+  color: var(--ink-soft);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  font-size: var(--text-xs);
+}
+
+.cluster {
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.metric {
+  font-family: var(--font-data);
+  font-variant-numeric: tabular-nums;
+}
