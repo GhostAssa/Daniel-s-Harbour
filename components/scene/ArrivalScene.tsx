@@ -51,13 +51,19 @@ export function ArrivalScene() {
   const handleReady = useCallback(() => setReady(true), []);
   const handleFail = useCallback(() => setFailed(true), []);
 
+  // Pausing mid-arrival must never leave the name hidden: hand it straight to the DOM.
+  const togglePaused = () => {
+    document.documentElement.dataset.arrival = "named";
+    setPaused((value) => !value);
+  };
+
   if (mode !== "loading" && mode !== "live") return null;
 
   return (
     <>
       <ArrivalCanvas paused={paused} onReady={handleReady} onFail={handleFail} />
       {mode === "live" ? (
-        <button type="button" className={styles.pause} onClick={() => setPaused((value) => !value)}>
+        <button type="button" className={styles.pause} onClick={togglePaused}>
           {paused ? "Play motion" : "Pause motion"}
         </button>
       ) : null}

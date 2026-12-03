@@ -44,6 +44,46 @@
   opacity: 1;
 }
 
+/*
+ * The intro waits for the particles: the name assembles in graphite, then the crisp heading fades in
+ * over it, then the lines beneath. <html data-arrival="named"> is set by the scene when the name is done.
+ */
+:global(html[data-motion="on"]) .name,
+:global(html[data-motion="on"]) .lede,
+:global(html[data-motion="on"]) .place {
+  opacity: 0;
+  animation: show-fallback var(--dur-mid) var(--ease-weighted) 6s forwards;
+}
+
+:global(html[data-scene="live"]) .name,
+:global(html[data-scene="live"]) .lede,
+:global(html[data-scene="live"]) .place {
+  animation: none;
+  transition: opacity var(--dur-slow) var(--ease-weighted);
+}
+
+:global(html[data-scene="live"][data-arrival="named"]) .name {
+  opacity: 1;
+  transition-duration: var(--dur-mid);
+}
+
+:global(html[data-scene="live"][data-arrival="named"]) .lede {
+  opacity: 1;
+  transition-delay: var(--dur-mid);
+}
+
+:global(html[data-scene="live"][data-arrival="named"]) .place {
+  opacity: 1;
+  transition-delay: var(--dur-slow);
+}
+
+:global(html[data-scene="static"]) .name,
+:global(html[data-scene="static"]) .lede,
+:global(html[data-scene="static"]) .place {
+  animation: none;
+  opacity: 1;
+}
+
 @keyframes show-fallback {
   to {
     opacity: 1;

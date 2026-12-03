@@ -2,6 +2,7 @@
 // (before anything draws); ParticleField and NeuralNet only read it.
 import { Vector2, Vector3 } from "three";
 import { buildNetwork, type Network } from "@/lib/network";
+import type { TextSample } from "./sampleText";
 
 export type PixelRect = { x: number; y: number; width: number; height: number };
 
@@ -20,7 +21,15 @@ export const TIMING = {
   /** Average gap between signals once the network is drawn; shorter while the cursor is over it. */
   pulseEvery: 1.0,
   pulseEveryNearCursor: 0.55,
+  /** "Daniel Rotimi" starts assembling this long after the settle begins, while the edges draw. */
+  nameDelay: 2.4,
+  name: 2.4,
+  /** The particle name fades as the crisp DOM heading fades in over it. */
+  nameFade: 0.9,
 };
+
+/** Share of particles that write the name instead of settling into the network. */
+export const NAME_SHARE = 0.3;
 
 /** The one network every arrival component draws. Same seed as the static ink SVG. */
 export const arrivalNetwork: Network = buildNetwork();
@@ -48,6 +57,17 @@ export type ArrivalState = {
   networkScale: number;
   /** Half the canvas size in CSS px, for screen-space line widths. */
   halfResolution: Vector2;
+
+  /** Name assembly: targets sampled from the DOM heading, bumped version when they change. */
+  text: TextSample | null;
+  textVersion: number;
+  name: number;
+  nameFade: number;
+  named: boolean;
+  /** Called once when the particle name is complete, so the DOM heading can take over. */
+  onNamed: (() => void) | null;
+  /** x: world units per CSS px, y and z: half the canvas size in CSS px. */
+  pixelToWorld: Vector3;
 };
 
 export function createArrivalState(): ArrivalState {
@@ -65,6 +85,13 @@ export function createArrivalState(): ArrivalState {
     networkCenter: new Vector3(),
     networkScale: 1,
     halfResolution: new Vector2(1, 1),
+    text: null,
+    textVersion: 0,
+    name: 0,
+    nameFade: 0,
+    named: false,
+    onNamed: null,
+    pixelToWorld: new Vector3(1, 1, 1),
   };
 }
 
@@ -92,6 +119,12 @@ export function advanceArrival(scene: ArrivalState, delta: number, size: FrameSi
     const since = scene.time - scene.settleAt;
     scene.settle = clamp01(since / TIMING.settle);
     scene.draw = clamp01((since - TIMING.drawDelay) / TIMING.draw);
+    scene.name = clamp01((since - TIMING.nameDelay) / TIMING.name);
+    scene.nameFade = clamp01((since - TIMING.nameDelay - TIMING.name - 0.1) / TIMING.nameFade);
+    if (scene.name >= 1 && !scene.named) {
+      scene.named = true;
+      scene.onNamed?.();
+    }
   }
 
   // CSS px (relative to the canvas) to world units on the z = 0 plane.
@@ -117,4 +150,5 @@ export function advanceArrival(scene: ArrivalState, delta: number, size: FrameSi
   }
 
   scene.halfResolution.set(size.width / 2, size.height / 2);
+  scene.pixelToWorld.set(worldPerPixel, size.width / 2, size.height / 2);
 }
