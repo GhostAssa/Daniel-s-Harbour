@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrivalScene } from "@/components/scene/ArrivalScene";
 import { InkNetwork } from "@/components/scene/InkNetwork";
 import { ClusterList } from "@/components/ui/ClusterList";
 import { getProjectsByCluster } from "@/lib/content";
@@ -17,6 +18,7 @@ export default function Home() {
           <div className={styles.art} data-network-box>
             <InkNetwork />
           </div>
+          <ArrivalScene />
         </div>
         <div className={styles.intro}>
           <h1 id="name" className={styles.name}>
