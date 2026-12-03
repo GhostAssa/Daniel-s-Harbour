@@ -1,0 +1,22 @@
+/* Sits at the bottom right of the content column, inside the full-bleed stage. */
+.pause {
+  position: absolute;
+  right: max(var(--gutter), calc(50vw - var(--page-max) / 2 + var(--gutter)));
+  bottom: var(--space-5);
+  padding: var(--space-1) 0;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: var(--text-xs);
+  text-decoration-line: underline;
+  text-decoration-thickness: var(--rule);
+  text-underline-offset: 0.2em;
+  text-decoration-color: var(--ink-faint);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.pause:hover {
+  color: var(--ink);
+}
