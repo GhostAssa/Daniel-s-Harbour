@@ -18,6 +18,7 @@ html {
 }
 
 body {
+  overflow-x: clip; /* full-bleed scene layers use 100vw */
   min-height: 100svh;
   font-family: var(--font-display);
   font-size: var(--text-body);

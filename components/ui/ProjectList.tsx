@@ -6,7 +6,7 @@ import styles from "./ProjectList.module.css";
 type ProjectListProps = {
   projects: readonly Project[];
   /** Heading level for project titles, so the list nests correctly under its section heading. */
-  headingLevel?: 2 | 3;
+  headingLevel?: 2 | 3 | 4;
 };
 
 // Plain DOM list of projects. It is the accessible and SEO equivalent of the 3D project field.
