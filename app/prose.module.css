@@ -1,0 +1,15 @@
+/* Shared layout for single-column text pages (about, research). */
+
+.page {
+  display: grid;
+  gap: var(--space-3);
+  padding-block: var(--space-6);
+}
+
+.page h1 {
+  margin-bottom: var(--space-3);
+}
+
+.quiet {
+  color: var(--ink-soft);
+}
