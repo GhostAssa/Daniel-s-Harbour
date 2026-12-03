@@ -95,3 +95,34 @@ vec3 curlNoise(vec3 p) {
   return vec3(x, y, z) / (2.0 * e);
 }
 `;
+
+/** Uniforms every arrival shader shares, and the map from network layout space to world space. */
+export const networkUniforms = /* glsl */ `
+uniform float uTime;
+uniform float uDraw;
+uniform vec3 uNetworkCenter;
+uniform float uNetworkScale;
+uniform vec3 uPointer;
+uniform float uPointerActive;
+
+vec3 toWorld(vec3 layoutPoint) {
+  return uNetworkCenter + layoutPoint * uNetworkScale;
+}
+`;
+
+/** The cursor pushes nearby ink aside, like a hand smudging a drawing. Needs networkUniforms. */
+export const bend = /* glsl */ `
+vec3 bend(vec3 world) {
+  vec2 d = world.xy - uPointer.xy;
+  float r2 = dot(d, d);
+  float strength = exp(-r2 / 0.12) * uPointerActive;
+  return world + vec3(d * inversesqrt(r2 + 1e-4) * strength * 0.06, 0.0);
+}
+`;
+
+/** Draw-in progress for strokes leaving a given layer: input edges first, output last. */
+export const revealForLayer = /* glsl */ `
+float revealForLayer(float layer) {
+  return clamp(uDraw * 1.9 - layer * 0.45, 0.0, 1.0);
+}
+`;
