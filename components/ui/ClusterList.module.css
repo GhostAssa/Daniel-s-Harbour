@@ -1,0 +1,15 @@
+.groups {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.group {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.label {
+  font-size: var(--text-sm);
+  font-style: italic;
+  color: var(--ink-soft);
+}
